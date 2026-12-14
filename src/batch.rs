@@ -323,27 +323,6 @@ pub fn offline(command: &Batch, store: &Store, compact: bool) -> Option<Result<u
         None
     }
 }
-fn supported(path: &Path) -> bool {
-    path.extension().and_then(|s| s.to_str()).is_some_and(|s| {
-        matches!(
-            s.to_ascii_lowercase().as_str(),
-            "png"
-                | "jpg"
-                | "jpeg"
-                | "webp"
-                | "gif"
-                | "bmp"
-                | "avif"
-                | "mp4"
-                | "mov"
-                | "webm"
-                | "m4v"
-                | "docx"
-                | "pdf"
-                | "glb"
-        )
-    })
-}
 fn scan(
     path: &Path,
     parent: Option<Uuid>,
@@ -424,14 +403,7 @@ fn scan(
         }
         return Ok(());
     }
-    if !supported(path) {
-        item.status = "skipped".into();
-        item.error = Some(
-            json!({"code":"UNSUPPORTED_TYPE","message":"File type is outside the upload contract"}),
-        );
-        job.items.push(item);
-        return Ok(());
-    }
+    // 不在本地判断文件类型：资源目录可存放任意文件，拒收类型由服务端逐项返回。
     let data = match crate::resource_upload::read_file(path, MAX_FILE, false) {
         Ok(bytes) if !bytes.is_empty() => bytes,
         Ok(_) => {

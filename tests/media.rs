@@ -350,6 +350,30 @@ async fn placing_all_asset_types_uses_server_layout_without_generating() {
     server.abort();
 }
 #[tokio::test]
+async fn generic_file_asset_is_rejected_before_any_canvas_write() {
+    let s = state();
+    {
+        let mut s = s.lock().unwrap();
+        s.asset_kind = "document".into();
+        s.document_type = Some("file".into());
+    }
+    let (base, server) = serve(s.clone()).await;
+    let dir = tempfile::tempdir().unwrap();
+    for source in [["--asset", SOURCE], ["--resource", "/reference.png"]] {
+        let out = run(
+            dir.path(),
+            &base,
+            &["canvas", "add", source[0], source[1], "--json"],
+        )
+        .await;
+        assert!(!out.status.success());
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(stderr.contains("UNSUPPORTED_ASSET"), "{stderr}");
+    }
+    assert!(s.lock().unwrap().requests.is_empty());
+    server.abort();
+}
+#[tokio::test]
 async fn placement_replay_keeps_resolved_source_even_after_path_disappears() {
     let s = state();
     s.lock().unwrap().lose_response = true;

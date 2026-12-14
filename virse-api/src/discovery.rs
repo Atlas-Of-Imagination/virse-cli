@@ -118,11 +118,11 @@ impl CanvasContentsQuery {
                     "image" | "video" | "model3d" | "document" | "aesthetic"
                 )
             })
-            || self.document_types.len() > 2
+            || self.document_types.len() > 3
             || self
                 .document_types
                 .iter()
-                .any(|s| !matches!(s.as_str(), "word" | "pdf"))
+                .any(|s| !matches!(s.as_str(), "word" | "pdf" | "file"))
             || !matches!(
                 self.sort_by.as_str(),
                 "name" | "created_at" | "modified_at" | "size_bytes"

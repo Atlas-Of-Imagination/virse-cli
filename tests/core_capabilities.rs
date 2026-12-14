@@ -266,6 +266,8 @@ async fn canvas_contents_preserve_filters_offset_and_resource_identity() {
             "document",
             "--document-type",
             "pdf",
+            "--document-type",
+            "file",
             "--offset",
             "2",
             "--limit",
@@ -287,7 +289,7 @@ async fn canvas_contents_preserve_filters_offset_and_resource_identity() {
         .unwrap();
     assert_eq!(body["sort_by"], "size_bytes");
     assert_eq!(body["sort_order"], "desc");
-    assert_eq!(body["document_types"], json!(["pdf"]));
+    assert_eq!(body["document_types"], json!(["pdf", "file"]));
     server.abort();
 }
 #[tokio::test]
@@ -316,6 +318,8 @@ async fn resource_filters_and_pagination_are_forwarded_without_affecting_path_re
                 "manage",
                 "--cursor",
                 "same-snapshot",
+                "--kind",
+                "file",
             ],
         )
         .await,
@@ -327,6 +331,7 @@ async fn resource_filters_and_pagination_are_forwarded_without_affecting_path_re
     assert_eq!(body["created_by_me"], true);
     assert_eq!(body["access_levels"], json!([3, 4]));
     assert_eq!(body["cursor"], "same-snapshot");
+    assert_eq!(body["kinds"], json!(["asset_file"]));
     server.abort();
 }
 #[tokio::test]

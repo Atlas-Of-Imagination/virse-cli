@@ -38,7 +38,7 @@ impl ExistingAsset {
             }
             _ => Err(Error::new(
                 "UNSUPPORTED_ASSET",
-                "Supported assets are images, videos, GLB, Word and PDF",
+                "Only image, video, GLB, Word and PDF assets can be placed on the canvas; other files are download-only",
             )),
         }
     }
@@ -160,5 +160,30 @@ impl Client {
             return Err(Error::protocol());
         }
         Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn asset(kind: &str, document_type: Option<&str>) -> ExistingAsset {
+        ExistingAsset {
+            id: Uuid::nil(),
+            kind: kind.into(),
+            status: "ready".into(),
+            document_type: document_type.map(str::to_owned),
+        }
+    }
+    #[test]
+    fn generic_file_assets_cannot_be_placed_on_canvas() {
+        assert_eq!(
+            asset("document", Some("pdf")).element_kind().unwrap(),
+            AssetElementKind::Document
+        );
+        for document_type in [Some("file"), None] {
+            let error = asset("document", document_type).element_kind().unwrap_err();
+            assert_eq!(error.code, "UNSUPPORTED_ASSET");
+            assert!(error.message.contains("download-only"));
+        }
     }
 }
