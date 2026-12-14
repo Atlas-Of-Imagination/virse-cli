@@ -13,7 +13,7 @@ virse resource preview "$RESOURCE" --representation preview --output ./preview.b
 virse asset preview "$ASSET" --representation content --output ./display.bin --org "$ORG" --canvas "$CANVAS" --json
 ```
 
-`preview/content` 是服务端展示表示的选择，不是提升权限的方法。取得预览不代表拥有原件下载资格，缺少封面或表示时不回退原件；不能拿预览下载结果冒充原文件。服务端返回的实际格式决定如何查看，输出扩展名不转换字节格式。输出文件必须不存在。
+`preview/content` 是服务端展示表示的选择，不是提升权限的方法。取得预览不代表拥有原件下载资格，缺少封面或表示时不回退原件；不能拿预览下载结果冒充原文件。服务端返回的实际格式决定如何查看，输出扩展名不转换字节格式。输出文件必须不存在。资源目录里的通用文件（资产 `document_type` 为 `file`）没有预览，只能按下文下载原件。
 
 ## 下载原件
 
