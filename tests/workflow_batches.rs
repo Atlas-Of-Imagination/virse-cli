@@ -351,6 +351,10 @@ async fn any_regular_file_is_sent_and_server_rejected_types_fail_only_their_item
     std::fs::write(source.join("data.bin"), b"bytes").unwrap();
     std::fs::write(source.join("notes"), b"no extension").unwrap();
     std::fs::write(source.join("setup.exe"), b"MZ").unwrap();
+    // 隐藏项不随目录导入：凭据文件与版本库目录不能因为去掉白名单而被带上去。
+    std::fs::write(source.join(".env"), b"SECRET=1").unwrap();
+    std::fs::create_dir(source.join(".git")).unwrap();
+    std::fs::write(source.join(".git").join("config"), b"[core]").unwrap();
     #[cfg(unix)]
     std::os::unix::fs::symlink(source.join("a.png"), source.join("link.png")).unwrap();
     let out = run(
@@ -388,8 +392,25 @@ async fn any_regular_file_is_sent_and_server_rejected_types_fail_only_their_item
         assert_eq!(link["status"], "skipped");
         assert_eq!(link["error"]["code"], "UNSUPPORTED_SOURCE");
     }
+    for name in [".env", ".git"] {
+        let hidden = status(name);
+        assert_eq!(hidden["status"], "skipped", "{name}");
+        assert_eq!(hidden["error"]["code"], "HIDDEN_SOURCE");
+    }
+    assert!(
+        result["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|v| v["name"] != "config")
+    );
     let data = state.data.lock().unwrap();
     assert_eq!(data.uploads.len(), 3);
+    assert!(
+        data.uploads
+            .iter()
+            .all(|(_, bytes, _)| bytes != b"SECRET=1")
+    );
     assert_eq!(data.rejected, 1);
     server.abort();
 }

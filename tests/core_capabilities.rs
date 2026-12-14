@@ -266,8 +266,6 @@ async fn canvas_contents_preserve_filters_offset_and_resource_identity() {
             "document",
             "--document-type",
             "pdf",
-            "--document-type",
-            "file",
             "--offset",
             "2",
             "--limit",
@@ -289,7 +287,7 @@ async fn canvas_contents_preserve_filters_offset_and_resource_identity() {
         .unwrap();
     assert_eq!(body["sort_by"], "size_bytes");
     assert_eq!(body["sort_order"], "desc");
-    assert_eq!(body["document_types"], json!(["pdf", "file"]));
+    assert_eq!(body["document_types"], json!(["pdf"]));
     server.abort();
 }
 #[tokio::test]

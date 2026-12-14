@@ -132,7 +132,7 @@ pub struct Contents {
     pub search: Option<String>,
     #[arg(long,value_parser=["image","video","model3d","document","aesthetic"])]
     pub kind: Vec<String>,
-    #[arg(long,value_parser=["word","pdf","file"])]
+    #[arg(long,value_parser=["word","pdf"])]
     pub document_type: Vec<String>,
     #[arg(long,default_value="created-at",value_parser=["name","created-at","modified-at","size"])]
     pub sort: String,

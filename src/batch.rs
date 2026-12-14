@@ -383,6 +383,15 @@ fn scan(
         job.items.push(item);
         return Ok(());
     }
+    // 目录里的隐藏项（.env、.git/、.DS_Store 等）不随目录导入；点名传入的路径不受影响。
+    if depth > 0 && item.name.starts_with('.') {
+        item.status = "skipped".into();
+        item.error = Some(
+            json!({"code":"HIDDEN_SOURCE","message":"Hidden files and directories inside an imported directory are skipped; pass the path explicitly to import it"}),
+        );
+        job.items.push(item);
+        return Ok(());
+    }
     if meta.is_dir() {
         crate::tool_project::open_directory(path)?;
         item.kind = "folder".into();
