@@ -32,6 +32,7 @@ pub use share_types::*;
 
 mod tool_authoring;
 mod tool_runs;
+pub mod tool_sharing;
 mod tool_types;
 mod tools;
 pub use tool_authoring::*;

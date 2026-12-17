@@ -107,7 +107,9 @@ pub enum ToolDraft {
 }
 #[derive(Subcommand)]
 pub enum Tool {
-    /// Upload a cover image for use in local tool metadata.
+    #[command(flatten)]
+    Sharing(crate::tool_sharing::Sharing),
+    /// Validate cover assets or upload a cover image.
     Cover {
         #[command(subcommand)]
         command: crate::tool_extra::Cover,
