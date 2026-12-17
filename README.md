@@ -266,6 +266,28 @@ virse aesthetic call context --id <session-id>
 
 Tools support local authoring, immutable builds, publication, source retrieval, version selection, and canvas execution. Aesthetics expose training and existing authoring operations through `aesthetic call`; use the bundled skill for request examples and draft/save workflows.
 
+### Share a tool with a team
+
+Use `tool add` to follow the original. Use `tool clone` to create a separately editable copy. The author can limit where recipients may share a reference.
+
+```bash
+# Author
+virse tool share search --query "Design"
+virse tool share create "$TOOL" --scope selected --team "$TEAM" --web-origin https://www.virse.ai
+virse tool share policy "$TOOL"
+
+# Recipient in their own workspace
+virse --org "$PERSONAL" tool share claim "$LINK"
+virse --org "$PERSONAL" tool team available "$TOOL"
+virse --org "$PERSONAL" tool team share "$TOOL" --target-org "$TEAM" --tag Design
+virse --org "$PERSONAL" tool team status "$TOOL" --target-org "$TEAM"
+virse --org "$TEAM" tool team list --tag Design
+```
+
+Use the matching web origin for your backend or omit it for a relative path. `share revoke` blocks new claims while existing grants remain. `team unshare ID --target-org UUID` withdraws a specific team reference. Omitting the target changes the author's own team publication back to personal. Check `moderationStatus`, `moderationReason` and `visibleToTeam` before reporting availability. A previous approved version may stay visible after a rejected update.
+
+`virse tool cover validate FILE` checks images or video locally. Video validation requires `ffprobe` and accepts up to 30 seconds. HTML requires `--poster HTTPS_URL` and accepts `--assets FILE` with a JSON array of `{id,name,src}` objects. `tool cover upload` uploads an author image.
+
 ## Scripting and recovery
 
 `--json` produces compact JSON. Watch commands and some conversational output produce newline-delimited JSON; stdout contains results, while progress and errors go to stderr.
