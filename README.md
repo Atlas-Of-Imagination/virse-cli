@@ -203,11 +203,14 @@ virse canvas list --json
 virse canvas add --resource '/Assets/product.png'
 virse canvas element list --json
 virse canvas element get <element-id>
+virse canvas element create --file note.json   # {"type":"text","text":"# Title\n\n- **first** point"}
 virse canvas element update <element-id> --file patch.json
 virse canvas layout --element <element-id-1> --element <element-id-2> --mode row --gap 40
 virse canvas contents '/My canvas' --limit 50 --offset 0
 virse canvas pack --element <element-id> --output canvas-assets.zip
 ```
+
+The `text` of a text element is Markdown: headings, lists, bold, italic, strikethrough, and links keep their formatting on the canvas. Missing appearance and size fields get the editor's defaults. Pass `text_rich` to store HTML you already have.
 
 Canvas commands also manage groups, edges, transactions, copied elements, recent deletions, and discussions. Layout changes affect canvas display geometry, not image pixels. `canvas contents` uses a resource path or resource ID; node operations use `--canvas` with the canvas Space ID.
 

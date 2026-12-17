@@ -28,6 +28,7 @@ pub enum EntityCommand {
         id: Uuid,
     },
     /// JSON containing the existing backend element/group/edge creation fields.
+    /// The text of a text element is Markdown unless text_rich is given.
     Create {
         #[arg(long)]
         file: PathBuf,
@@ -35,6 +36,7 @@ pub enum EntityCommand {
         options: WriteOptions,
     },
     /// JSON patch; revision checks are mandatory and can be supplied explicitly.
+    /// New element text is Markdown unless text_rich is given.
     Update {
         id: Uuid,
         #[arg(long)]
@@ -247,10 +249,12 @@ async fn entity(command: &EntityCommand, kind: EntityKind, ctx: &Context<'_>) ->
                     )?,
                 }
             };
+            let action = format!("{}.{}", kind.singular(), action);
+            crate::canvas_text::complete(&action, &mut value);
             let request = CanvasTransaction {
                 org_id: ctx.org,
                 operations: vec![CanvasCommand {
-                    action: format!("{}.{}", kind.singular(), action),
+                    action,
                     id,
                     value,
                     expected_revisions: revisions,
@@ -353,7 +357,7 @@ pub async fn run(command: &CanvasExtra, ctx: &Context<'_>) -> Result<u8> {
             idempotency_key,
         } => {
             let body = state::json_file(file).await?;
-            let request: CanvasTransaction = serde_json::from_value(body.clone())
+            let mut request: CanvasTransaction = serde_json::from_value(body.clone())
                 .map_err(|_| invalid("Invalid canvas transaction"))?;
             request.validate()?;
             if request.org_id != ctx.org {
@@ -364,7 +368,10 @@ pub async fn run(command: &CanvasExtra, ctx: &Context<'_>) -> Result<u8> {
             let user = state::user(ctx.client).await?;
             let key = state::key(idempotency_key)?;
             let scope = json!([ctx.backend, user, ctx.org, ctx.canvas, "canvas-edit", key]);
-            let body = state::freeze(ctx.store, &scope, &body, Some(body.clone()))?.unwrap();
+            for operation in &mut request.operations {
+                crate::canvas_text::complete(&operation.action, &mut operation.value);
+            }
+            let body = state::freeze(ctx.store, &scope, &body, Some(json!(request)))?.unwrap();
             execute(ctx, &key, user, body).await
         }
         CanvasExtra::Layout {

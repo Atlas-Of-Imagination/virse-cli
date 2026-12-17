@@ -4,6 +4,7 @@ mod batch;
 mod browser_auth;
 mod canvas_add;
 mod canvas_edit;
+mod canvas_text;
 mod compatibility;
 mod composer;
 mod delivery;

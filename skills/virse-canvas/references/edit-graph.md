@@ -10,7 +10,7 @@ virse canvas create '产品方案' --parent '/项目' --org "$ORG" --json
 
 ## 节点创建与字段修改
 
-已有资源优先用 `canvas add`。需要直接构造节点时，按该节点类型已经核实的后端合同准备 JSON；例如文本节点的创建文件可包含 `{"type":"text","text":"方案说明"}`。不要把这个例子推广为所有节点的通用字段表。
+已有资源优先用 `canvas add`。需要直接构造节点时，按该节点类型已经核实的后端合同准备 JSON；文本节点见下文，它的字段不能推广为所有节点的通用字段表。
 
 ```bash
 virse canvas element create --file node.json --idempotency-key "$KEY" --org "$ORG" --canvas "$CANVAS" --json
@@ -18,6 +18,20 @@ virse canvas element update "$ELEMENT" --file patch.json --idempotency-key "$KEY
 virse canvas element name "$ELEMENT" '方案说明' --org "$ORG" --canvas "$CANVAS" --json
 virse canvas element delete "$ELEMENT" --org "$ORG" --canvas "$CANVAS" --json
 ```
+
+### 文本节点
+
+`text` 按 Markdown 书写，CLI 会同时写好带格式的 `text_rich` 与纯文本 `text`：
+
+```json
+{"type": "text", "text": "# 夏季新品\n\n主视觉要**清爽**\n\n- 海边\n- 冰饮", "layout": {"position": {"x": 0, "y": 0}}}
+```
+
+- 支持 `#` 到 `###` 标题、有序与无序列表、加粗、斜体、删除线和链接；换行会保留。代码、引用和图片只留文字。标题字号约为正文的 3.2、1.6、1.1 倍，一段文本通常只用一个 `#`。
+- 默认没有底色，白字、正文 40，尺寸按内容估算，宽度随文字，超过 1200 自动换行。要固定宽度就写 `layout.size`。
+- `appearance` 只写要改的项，其余由 CLI 补齐：`font_size`、`text_color`、`text_align`（left / center / right）、`background_color`（默认 `transparent`，深色卡片如 `#26272A`；浅色底如 `#F1EEE6` 要同时写深色 `text_color`）。
+- 修改正文只传 `{"text": "..."}`，样式不变。修改样式时服务端会整体替换，先读出节点的 `attributes.style`，改好后把完整内容放进 `appearance`。
+- 已经有 HTML 时传 `text_rich`，CLI 原样写入。
 
 一次更新补丁只放本次要改的实体字段，例如 `{"layout":{"position":{"x":100,"y":200}}}`；实体 ID 由命令位置参数指定，不在补丁里重复传。名称 1–255 字。删除节点不等于永久清理资产，也不自动取消已运行任务。
 
