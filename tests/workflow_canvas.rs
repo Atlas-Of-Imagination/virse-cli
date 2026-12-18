@@ -276,3 +276,66 @@ async fn graph_updates_and_deletion_keep_entity_revision_checks() {
     assert_eq!(data.writes[2].1["operations"][0]["action"], "edge.delete");
     server.abort();
 }
+#[tokio::test]
+async fn text_is_sent_as_markdown_by_every_edit_command() {
+    let state = Shared::default();
+    let (base, server) = app(state.clone()).await;
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("input.json");
+    let path = file.to_str().unwrap();
+    let write = |value: Value| std::fs::write(&file, value.to_string()).unwrap();
+
+    write(json!({"type":"text","text":"# 方案\n\n- **重点**"}));
+    let create = [
+        "canvas",
+        "element",
+        "create",
+        "--file",
+        path,
+        "--idempotency-key",
+        "text",
+    ];
+    value(&run(dir.path(), &base, &create).await);
+    value(&run(dir.path(), &base, &create).await);
+
+    write(json!({"text":"**改过**"}));
+    value(
+        &run(
+            dir.path(),
+            &base,
+            &["canvas", "element", "update", ONE, "--file", path],
+        )
+        .await,
+    );
+
+    write(json!({"org_id":ORG,"operations":[
+        {"action":"element.create","id":TWO,"value":{"type":"text","text":"说明"}},
+        {"action":"element.update","id":ONE,"value":{"layout":{"position":{"x":1,"y":2}}},"expected_revisions":{"layout":2}},
+    ]}));
+    value(
+        &run(
+            dir.path(),
+            &base,
+            &["canvas", "transaction", "--file", path],
+        )
+        .await,
+    );
+
+    let data = state.lock().unwrap();
+    assert_eq!(data.writes[0], data.writes[1]);
+    let operation =
+        |write: usize, index: usize| &data.writes[write].1["operations"][index]["value"];
+    let created = operation(0, 0);
+    assert_eq!(created["text_markdown"], "# 方案\n\n- **重点**");
+    assert!(created.get("text").is_none());
+    assert!(created.get("text_rich").is_none());
+    assert_eq!(created["appearance"]["background_color"], "transparent");
+    assert!(created["layout"]["size"]["width"].is_number());
+    assert_eq!(operation(2, 0), &json!({"text_markdown":"**改过**"}));
+    assert_eq!(operation(3, 0)["text_markdown"], "说明");
+    assert_eq!(
+        operation(3, 1),
+        &json!({"layout":{"position":{"x":1,"y":2}}})
+    );
+    server.abort();
+}

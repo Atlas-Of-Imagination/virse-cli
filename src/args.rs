@@ -145,8 +145,6 @@ pub enum Generation {
     Tasks(crate::task_commands::TaskCommands),
     /// Extend a prepared mask image using a server-authorized asset reference.
     Outpaint(crate::shortcuts::Outpaint),
-    /// Generate text into a new or existing text element.
-    Text(crate::shortcuts::Text),
     /// Remove an image background using the V2 task pipeline.
     RemoveBg(crate::shortcuts::Process),
     /// Upscale an image using the requested model and scale.

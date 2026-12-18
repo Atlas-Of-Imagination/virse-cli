@@ -4,7 +4,7 @@
 
 首次生成提交前，先核对当前会话或宿主记忆中的适用约定与明确自主授权；缺少时先推荐模型和关键参数并取得确认。已有授权按范围执行，单纯模型偏好不替代自主授权。同一任务在已确认或已授权的模型、参数和数量范围内迭代，无需每次重问；超出范围再确认。按原输入查证或恢复未知受理，不重新确认选型。
 
-已知模式优先使用 `generation image/video/3d/text/edit/remove-bg/upscale/outpaint`。需要特殊 operation、输入或多个输出时，先取目标画布当前操作目录，再按其中真实的输入合同准备 JSON：
+已知模式优先使用 `generation image/video/3d/edit/remove-bg/upscale/outpaint`。画布文本不走生成任务，直接写文本节点。需要特殊 operation、输入或多个输出时，先取目标画布当前操作目录，再按其中真实的输入合同准备 JSON：
 
 ```bash
 virse --org "$ORG" --canvas "$CANVAS" --json generation operations
