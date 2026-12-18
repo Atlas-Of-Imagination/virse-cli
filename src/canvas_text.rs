@@ -5,15 +5,23 @@
 use serde_json::{Map, Value, json};
 
 const FONT_FAMILY: &str = r#""Inter Variable", "Noto Sans SC Variable", sans-serif"#;
-const FONT_SIZE: f64 = 40.0;
+/// Body size of new text on the canvas, read next to a new 1024 px image.
+const FONT_SIZE: f64 = 64.0;
 const LEADING: f64 = 1.7;
 const NO_BACKGROUND: &str = "transparent";
 /// The editor keeps this much room around text on a filled card.
 const CARD_PADDING: f64 = 40.0;
-/// Text without a fixed width wraps here.
-const MAX_WIDTH: f64 = 1200.0;
+/// Text without a fixed width wraps after about 30 Chinese characters, never narrower than 1200.
+fn max_width(font: f64) -> f64 {
+    (font * 30.0).max(1200.0)
+}
 /// An empty node still shows a line to click into.
-const EMPTY_WIDTH: f64 = 240.0;
+const EMPTY_WIDTH: f64 = 384.0;
+
+/// Line height for a font size, as the editor computes it.
+fn line_height(font: f64) -> f64 {
+    (font * LEADING * 100.0).round() / 100.0
+}
 
 /// One visible line of the source, as far as sizing needs to know it.
 #[derive(Debug, Default)]
@@ -127,12 +135,12 @@ pub fn size(
             .unwrap_or(default)
     };
     let font = number("font_size", FONT_SIZE);
-    let leading = number("line_height", font * LEADING) / font;
+    let leading = number("line_height", line_height(font)) / font;
     let filled = style
         .get("background_color")
         .is_some_and(|color| color != NO_BACKGROUND);
     let padding = if filled { CARD_PADDING * 2.0 } else { 0.0 };
-    let available = (width.unwrap_or(MAX_WIDTH) - padding).max(font);
+    let available = (width.unwrap_or(max_width(font)) - padding).max(font);
     let lines = if html {
         html_lines(source)
     } else {
@@ -185,7 +193,7 @@ pub fn style(overrides: Option<&Map<String, Value>>, auto_width: bool) -> Map<St
         ("font_family", json!(FONT_FAMILY)),
         ("font_size", json!(font)),
         ("text_color", json!("#FFFFFF")),
-        ("line_height", json!((font * LEADING).round())),
+        ("line_height", json!(line_height(font))),
         ("letter_spacing", json!(0)),
         ("text_align", json!("left")),
         ("vertical_align", json!("top")),
@@ -253,8 +261,9 @@ mod tests {
 
     #[test]
     fn size_follows_the_text() {
-        let measure =
-            |source: &str, width| size(source, looks_like_html(source), &style(None, true), width);
+        // Proportions at 40 px, where every gap is a whole number.
+        let body = style(json!({"font_size": 40}).as_object(), true);
+        let measure = |source: &str, width| size(source, looks_like_html(source), &body, width);
         assert_eq!(measure("方案说明", None), (161.0, 68.0));
         assert_eq!(measure("**方案**说明", None), (161.0, 68.0));
         assert_eq!(measure("一\n二", None).1, 136.0);
@@ -265,8 +274,11 @@ mod tests {
         assert_eq!(measure("<h1>标题</h1>", None), (257.0, 154.0));
         assert_eq!(measure("<p>一</p><p>二</p>", None).1, 152.0);
         assert_eq!(measure("<p>一<br>二</p>", None).1, 136.0);
-        assert_eq!(measure("", None), (240.0, 68.0));
-        let card = style(json!({"background_color": "#26272A"}).as_object(), true);
+        assert_eq!(measure("", None), (384.0, 68.0));
+        let card = style(
+            json!({"font_size": 40, "background_color": "#26272A"}).as_object(),
+            true,
+        );
         assert_eq!(size("方案说明", false, &card, None), (241.0, 148.0));
     }
 
@@ -287,9 +299,12 @@ mod tests {
         assert!(value.get("text_rich").is_none());
         assert_eq!(value["appearance"]["background_color"], "transparent");
         assert_eq!(value["appearance"]["auto_width"], true);
+        // New text starts at 64 px, like text added on the canvas.
+        assert_eq!(value["appearance"]["font_size"], 64.0);
+        assert_eq!(value["appearance"]["line_height"], 108.8);
         assert_eq!(
             value["layout"],
-            json!({"size": {"width": 161.0, "height": 68.0}})
+            json!({"size": {"width": 257.0, "height": 109.0}})
         );
     }
 
