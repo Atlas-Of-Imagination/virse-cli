@@ -28,7 +28,8 @@ pub enum EntityCommand {
         id: Uuid,
     },
     /// JSON containing the existing backend element/group/edge creation fields.
-    /// The text of a text element is Markdown unless text_rich is given.
+    /// The text of a text element is Markdown, sent as text_markdown for the server to format;
+    /// give text_rich to send HTML instead.
     Create {
         #[arg(long)]
         file: PathBuf,
@@ -36,7 +37,7 @@ pub enum EntityCommand {
         options: WriteOptions,
     },
     /// JSON patch; revision checks are mandatory and can be supplied explicitly.
-    /// New element text is Markdown unless text_rich is given.
+    /// Element text is Markdown, sent as text_markdown; give text_rich to send HTML instead.
     Update {
         id: Uuid,
         #[arg(long)]
@@ -80,6 +81,7 @@ pub enum CanvasExtra {
     #[command(subcommand)]
     Edge(EntityCommand),
     /// Apply an atomic V2 transaction from JSON with explicit operation revisions.
+    /// Element text is Markdown, as in element create and update.
     Transaction {
         #[arg(long)]
         file: PathBuf,

@@ -277,7 +277,7 @@ async fn graph_updates_and_deletion_keep_entity_revision_checks() {
     server.abort();
 }
 #[tokio::test]
-async fn text_is_written_as_formatted_text_by_every_edit_command() {
+async fn text_is_sent_as_markdown_by_every_edit_command() {
     let state = Shared::default();
     let (base, server) = app(state.clone()).await;
     let dir = tempfile::tempdir().unwrap();
@@ -326,17 +326,13 @@ async fn text_is_written_as_formatted_text_by_every_edit_command() {
     let operation =
         |write: usize, index: usize| &data.writes[write].1["operations"][index]["value"];
     let created = operation(0, 0);
-    assert_eq!(
-        created["text_rich"],
-        "<h1>方案</h1><ul><li><p><strong>重点</strong></p></li></ul>"
-    );
-    assert_eq!(created["text"], "方案\n• 重点");
+    assert_eq!(created["text_markdown"], "# 方案\n\n- **重点**");
+    assert!(created.get("text").is_none());
+    assert!(created.get("text_rich").is_none());
     assert_eq!(created["appearance"]["background_color"], "transparent");
-    assert_eq!(
-        operation(2, 0),
-        &json!({"text":"改过","text_rich":"<p><strong>改过</strong></p>"})
-    );
-    assert_eq!(operation(3, 0)["text_rich"], "<p>说明</p>");
+    assert!(created["layout"]["size"]["width"].is_number());
+    assert_eq!(operation(2, 0), &json!({"text_markdown":"**改过**"}));
+    assert_eq!(operation(3, 0)["text_markdown"], "说明");
     assert_eq!(
         operation(3, 1),
         &json!({"layout":{"position":{"x":1,"y":2}}})

@@ -210,7 +210,7 @@ virse canvas contents '/My canvas' --limit 50 --offset 0
 virse canvas pack --element <element-id> --output canvas-assets.zip
 ```
 
-The `text` of a text element is Markdown: headings, lists, bold, italic, strikethrough, and links keep their formatting on the canvas. Missing appearance and size fields get the editor's defaults. Pass `text_rich` to store HTML you already have.
+The `text` of a text element is Markdown. The CLI sends it as `text_markdown` and the server stores the formatted text, so headings, lists, bold, italic, strikethrough, and links keep their formatting on the canvas. Missing appearance and size fields get the editor's defaults. Pass `text_rich` to send HTML you already have; the server cleans it.
 
 Canvas commands also manage groups, edges, transactions, copied elements, recent deletions, and discussions. Layout changes affect canvas display geometry, not image pixels. `canvas contents` uses a resource path or resource ID; node operations use `--canvas` with the canvas Space ID.
 
