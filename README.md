@@ -219,7 +219,6 @@ Canvas commands also manage groups, edges, transactions, copied elements, recent
 ```sh
 virse generation video --model <video-model> --prompt 'Slow camera movement around a ceramic cup' --wait
 virse generation 3d --model <3d-model> --reference <image-element-id> --wait
-virse generation text --model <text-model> --prompt 'Write a short product description' --wait
 
 virse generation edit --source-element <image-element-id> --model <edit-model> \
   --prompt 'Make the cup blue' --wait

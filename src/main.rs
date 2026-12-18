@@ -383,9 +383,6 @@ async fn run(cli: &Cli) -> Result<u8> {
                         .submit(args.request().await?, &args.options.submission)
                         .await;
                 }
-                Generation::Text(args) => {
-                    return context.submit(args.request()?, &args.submission).await;
-                }
                 Generation::RemoveBg(args) => {
                     return context
                         .submit(

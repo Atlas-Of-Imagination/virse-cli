@@ -416,27 +416,22 @@ async fn generation_shortcuts_use_task_submission_and_source_contract() {
     let state = Shared::default();
     let (base, server) = serve(state.clone()).await;
     let dir = tempfile::tempdir().unwrap();
-    value(
-        &run(
-            dir.path(),
-            &base,
-            &[
-                "--canvas",
-                CANVAS,
-                "generation",
-                "text",
-                "--model",
-                "text-model",
-                "--prompt",
-                "hello",
-                "--reference",
-                ONE,
-                "--target-element",
-                TWO,
-            ],
-        )
-        .await,
-    );
+    let retired = run(
+        dir.path(),
+        &base,
+        &[
+            "--canvas",
+            CANVAS,
+            "generation",
+            "text",
+            "--model",
+            "text-model",
+            "--prompt",
+            "hello",
+        ],
+    )
+    .await;
+    assert_eq!(retired.status.code(), Some(2));
     value(
         &run(
             dir.path(),
@@ -503,15 +498,13 @@ async fn generation_shortcuts_use_task_submission_and_source_contract() {
         .filter(|(p, _)| p == "generation")
         .map(|(_, b)| b)
         .collect();
-    assert_eq!(calls[0]["operation"], "text_generate");
-    assert_eq!(calls[0]["outputs"][0]["element_id"], TWO);
-    assert!(calls[0]["input"].get("image_count").is_none());
-    assert_eq!(calls[1]["input"]["source"]["asset_id"], ASSET);
-    assert_eq!(calls[2]["input"]["source"]["element_id"], ONE);
-    assert_eq!(calls[2]["input"]["upscale_times"], 4);
-    assert_eq!(calls[3]["input"]["mask_source"]["asset_id"], ASSET);
-    assert!(calls[3]["input"].get("mask_image_filepath").is_none());
-    assert_eq!(calls[3]["input"]["parameters"]["resolution"], "2K");
+    assert_eq!(calls.len(), 3);
+    assert_eq!(calls[0]["input"]["source"]["asset_id"], ASSET);
+    assert_eq!(calls[1]["input"]["source"]["element_id"], ONE);
+    assert_eq!(calls[1]["input"]["upscale_times"], 4);
+    assert_eq!(calls[2]["input"]["mask_source"]["asset_id"], ASSET);
+    assert!(calls[2]["input"].get("mask_image_filepath").is_none());
+    assert_eq!(calls[2]["input"]["parameters"]["resolution"], "2K");
     server.abort();
 }
 

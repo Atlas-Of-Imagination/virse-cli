@@ -39,42 +39,6 @@ impl Output {
     }
 }
 #[derive(Args)]
-pub struct Text {
-    #[arg(long)]
-    pub model: String,
-    #[arg(long)]
-    pub prompt: String,
-    #[arg(long)]
-    pub reference: Vec<Uuid>,
-    /// Optional backend text mode (validated by the server).
-    #[arg(long)]
-    pub mode: Option<String>,
-    #[command(flatten)]
-    pub output: Output,
-    #[command(flatten)]
-    pub submission: crate::args::Submission,
-}
-impl Text {
-    pub fn request(&self) -> Result<SubmitTask> {
-        SubmitTask::text(
-            &self.model,
-            &self.prompt,
-            self.reference
-                .iter()
-                .map(|id| GenerationReference {
-                    source: ReferenceSource::CanvasElement {
-                        element_id: *id,
-                        expected_asset_id: None,
-                        expected_text: None,
-                    },
-                })
-                .collect(),
-            self.mode.as_deref(),
-            self.output.target((560.0, 320.0)),
-        )
-    }
-}
-#[derive(Args)]
 #[group(required = true, multiple = false)]
 pub struct ImageSource {
     /// Existing image canvas element ID.
