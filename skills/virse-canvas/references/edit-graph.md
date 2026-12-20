@@ -28,9 +28,9 @@ virse canvas element delete "$ELEMENT" --org "$ORG" --canvas "$CANVAS" --json
 ```
 
 - 支持 `#` 到 `###` 标题、有序与无序列表、加粗、斜体、删除线和链接；换行会保留。代码和引用只留文字，图片不保留。标题字号约为正文的 3.2、1.6、1.1 倍，一段文本通常只用一个 `#`。
-- 默认没有底色，白字、正文 40，尺寸按内容估算，宽度随文字，超过 1200 自动换行。要固定宽度就写 `layout.size`。
-- `appearance` 只写要改的项，其余由 CLI 补齐：`font_size`、`text_color`、`text_align`（left / center / right）、`background_color`（默认 `transparent`，深色卡片如 `#26272A`；浅色底如 `#F1EEE6` 要同时写深色 `text_color`）。
-- 修改正文只传 `{"text": "..."}`，样式不变。修改样式时服务端会整体替换，先读出节点的 `attributes.style`，改好后把完整内容放进 `appearance`。
+- 尺寸由服务端按画布的字体排版算出，回执的 `layout.size` 就是画布上的框，不用自己估算，`layout.size.height` 不必写（写了也不用）。不写宽度时框随最长一行，一行超过 1024 时在 1024 处换行；要固定宽度就写 `layout.size.width`，文字在该宽度内换行。高度始终随内容。
+- `appearance` 只写要改的项，其余用画布默认（无底色、正文 64、Inter / 思源黑体、左对齐）：`font_size`（32 小字、64 正文、128 大字、256 展示）、`font_family`（三选一，原样写：`"Inter Variable", "Noto Sans SC Variable", sans-serif`、`"Source Serif 4 Variable", "Noto Serif SC Variable", serif`、`"JetBrains Mono Variable", "Noto Sans SC Variable", monospace`）、`text_color`、`text_align`（left / center / right）、`background_color`（卡片底色，如 `#F1EEE6`，文字四周留 40 并带圆角；浅底配深色 `text_color`）。
+- 修改正文只传 `{"text": "..."}`；修改样式只传要改的项，服务端按项合并，`null` 去掉该项（如 `{"appearance": {"background_color": null}}` 去掉卡片）。改了正文、样式或宽度，服务端都会重新排版，回执里是新的尺寸。
 - 已经有 HTML 时传 `text_rich`，CLI 原样发送，服务端清理成画布支持的格式。保存后以读回的 `attributes.text_rich` / `text` 为准。
 
 一次更新补丁只放本次要改的实体字段，例如 `{"layout":{"position":{"x":100,"y":200}}}`；实体 ID 由命令位置参数指定，不在补丁里重复传。名称 1–255 字。删除节点不等于永久清理资产，也不自动取消已运行任务。
