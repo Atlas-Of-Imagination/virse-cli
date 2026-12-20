@@ -2,7 +2,7 @@
 
 ## 撰写并写入文本节点
 
-画布文本只来自用户、创作家和 CLI，不再经模型生成任务产出：没有 `generation text`，服务端也拒绝新的 `text_generate` 任务。文案由你按用户要求直接撰写，再写进文本节点：
+文本没有生成任务（没有 `generation text`）：文案由你按用户要求直接撰写，再写进文本节点：
 
 ```bash
 virse --org "$ORG" --canvas "$CANVAS" --json canvas element create --file note.json --idempotency-key "$KEY"

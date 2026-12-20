@@ -329,8 +329,9 @@ async fn text_is_sent_as_markdown_by_every_edit_command() {
     assert_eq!(created["text_markdown"], "# 方案\n\n- **重点**");
     assert!(created.get("text").is_none());
     assert!(created.get("text_rich").is_none());
-    assert_eq!(created["appearance"]["background_color"], "transparent");
-    assert!(created["layout"]["size"]["width"].is_number());
+    // 样式和尺寸都不发：默认样式由画布给，框由服务端排版
+    assert!(created.get("appearance").is_none());
+    assert!(created["layout"].get("size").is_none());
     assert_eq!(operation(2, 0), &json!({"text_markdown":"**改过**"}));
     assert_eq!(operation(3, 0)["text_markdown"], "说明");
     assert_eq!(

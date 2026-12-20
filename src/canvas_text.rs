@@ -7,7 +7,8 @@ use serde_json::Value;
 
 /// Prepare an `element.create` or `element.update` value for the server: on text, the caller's
 /// `text` is Markdown and goes out as `text_markdown`. `text_rich` and `text_markdown` the caller
-/// wrote are sent unchanged.
+/// wrote are sent unchanged. An update does not know the element's type, so its `text` is always
+/// sent as Markdown.
 pub fn complete(action: &str, value: &mut Value) {
     let Some(fields) = value.as_object_mut() else {
         return;
