@@ -1,7 +1,7 @@
 ---
 name: virse-creation
 description: >-
-  在 Virse 探索灵感、搜集参考、验收画布作品的品牌一致性，或生成、修改图片、视频、3D 和文本并迭代。提示词与表现方法配合图片／视频技巧；单纯布局走 virse-canvas，完整跨能力项目走 virse-ultra-design。
+  在 Virse 探索灵感、搜集参考、验收画布作品的品牌一致性，或生成、修改图片、视频、3D，撰写画布文本并迭代。提示词与表现方法配合图片／视频技巧；单纯布局走 virse-canvas，完整跨能力项目走 virse-ultra-design。
 ---
 # 创作与迭代
 
@@ -61,7 +61,7 @@ virse --org "$ORG" --canvas "$CANVAS" --json asset preview "$ASSET" --representa
 | 选模型、管理模型收藏、构造特殊请求或多个输出 | [模型与提交方式](references/models-and-submit.md) |
 | 做视频 | [视频创作](references/video.md) |
 | 文本或图片建模 | [3D 生成的实际边界](references/3d.md) |
-| 生成或改写画布文本 | [文本创作](references/text.md) |
+| 撰写或改写画布文本 | [画布文本](references/text.md) |
 | 选择并运行现有工具 | [固定工具产物与运行合同](references/shared/contracts/tool-run.md) |
 | 查阅或取用已有审美 | [审美身份与消费条件](references/shared/context/aesthetics.md) |
 

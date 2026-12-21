@@ -183,17 +183,6 @@ fn shortcut_builders_use_native_source_contract_and_do_not_invent_input_fields()
         element_id: Some(id(CANVAS)),
         create_element: None,
     };
-    let text = SubmitTask::text(
-        "text-model",
-        "Write",
-        vec![],
-        Some("enhance prompt"),
-        output.clone(),
-    )
-    .unwrap();
-    assert_eq!(text.operation, "text_generate");
-    assert!(!text.input.contains_key("image_count"));
-    assert!(!text.input.contains_key("parameters"));
     let source = ReferenceSource::Asset {
         asset_type: "image".into(),
         asset_id: id(ASSET),

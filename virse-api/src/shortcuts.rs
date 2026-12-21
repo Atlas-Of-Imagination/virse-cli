@@ -14,46 +14,6 @@ fn model_input(model: &str) -> Result<Map<String, serde_json::Value>> {
     Ok(Map::from_iter([("model".into(), model.into())]))
 }
 impl SubmitTask {
-    pub fn text(
-        model: &str,
-        prompt: &str,
-        references: Vec<GenerationReference>,
-        mode: Option<&str>,
-        output: OutputTarget,
-    ) -> Result<Self> {
-        if prompt.trim().is_empty()
-            || references.len() > 100
-            || mode.is_some_and(|s| s.trim().is_empty())
-        {
-            return Err(Error::new(
-                "INVALID_INPUT",
-                "Provide a prompt and at most 100 references",
-            ));
-        }
-        let mut input = model_input(model)?;
-        input.insert("user_query".into(), prompt.into());
-        let refs = references
-            .into_iter()
-            .enumerate()
-            .map(|(i, r)| {
-                Ok((
-                    format!("${}", i + 1),
-                    serde_json::to_value(r).map_err(|_| Error::protocol())?,
-                ))
-            })
-            .collect::<Result<Map<String, _>>>()?;
-        input.insert("references".into(), refs.into());
-        if let Some(mode) = mode {
-            input.insert("mode".into(), mode.into());
-        }
-        let request = Self {
-            operation: "text_generate".into(),
-            input,
-            outputs: vec![output],
-        };
-        request.validate()?;
-        Ok(request)
-    }
     pub fn image_process(
         operation: ImageProcess,
         model: &str,

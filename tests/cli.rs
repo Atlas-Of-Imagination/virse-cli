@@ -516,7 +516,7 @@ async fn generic_stdin_submission_binds_existing_element() {
                 let count = count.clone();
                 async move {
                     count.fetch_add(1, Ordering::SeqCst);
-                    assert_eq!(body["operation"], "text_generate");
+                    assert_eq!(body["operation"], "image_generate");
                     assert_eq!(body["outputs"][0]["element_id"], CANVAS);
                     assert!(body["outputs"][0].get("create_element").is_none());
                     (StatusCode::ACCEPTED, Json(snapshot("queued")))
@@ -540,7 +540,7 @@ async fn generic_stdin_submission_binds_existing_element() {
     );
     command.env("VIRSE_API_TOKEN", TOKEN).stdin(Stdio::piped());
     let mut child = command.spawn().unwrap();
-    child.stdin.take().unwrap().write_all(json!({"operation":"text_generate","input":{"user_query":"hello"},"outputs":[{"output_index":0,"element_id":CANVAS}]}).to_string().as_bytes()).await.unwrap();
+    child.stdin.take().unwrap().write_all(json!({"operation":"image_generate","input":{"user_query":"hello"},"outputs":[{"output_index":0,"element_id":CANVAS}]}).to_string().as_bytes()).await.unwrap();
     let out = child.wait_with_output().await.unwrap();
     assert!(
         out.status.success(),
