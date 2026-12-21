@@ -193,6 +193,57 @@ async fn media_commands_share_references_placement_parameters_and_waiting() {
     server.abort();
 }
 #[tokio::test]
+async fn image_requests_with_an_aesthetic_use_the_aesthetic_pipeline() {
+    let s = state();
+    let (base, server) = serve(s.clone()).await;
+    let dir = tempfile::tempdir().unwrap();
+    for (command, parameters, operation) in [
+        (
+            "image",
+            r#"{"style":"aesthetic-id"}"#,
+            "lamm_image_generate",
+        ),
+        (
+            "image",
+            r#"{"auto_aesthetic":true,"aspect_ratio":"1:1"}"#,
+            "lamm_image_generate",
+        ),
+        // Only a selected aesthetic or the boolean switch changes the route.
+        ("image", r#"{"auto_aesthetic":false}"#, "image_generate"),
+        ("image", r#"{"auto_aesthetic":"true"}"#, "image_generate"),
+        ("image", r#"{"style":"  "}"#, "image_generate"),
+        ("image", r#"{"aspect_ratio":"1:1"}"#, "image_generate"),
+        ("video", r#"{"style":"aesthetic-id"}"#, "video_generate"),
+    ] {
+        output(
+            &run(
+                dir.path(),
+                &base,
+                &[
+                    "generation",
+                    command,
+                    "--model",
+                    "test",
+                    "--prompt",
+                    "test",
+                    "--parameters",
+                    parameters,
+                    "--json",
+                ],
+            )
+            .await,
+        );
+        let s = s.lock().unwrap();
+        let body = &s.requests.last().unwrap().2;
+        assert_eq!(body["operation"], operation, "{command} {parameters}");
+        assert_eq!(
+            body["input"]["parameters"],
+            serde_json::from_str::<serde_json::Value>(parameters).unwrap()
+        );
+    }
+    server.abort();
+}
+#[tokio::test]
 async fn image_protocol_stays_compatible_and_target_binding_does_not_create_a_placeholder() {
     let s = state();
     let (base, server) = serve(s.clone()).await;
