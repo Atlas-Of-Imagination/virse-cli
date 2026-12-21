@@ -228,7 +228,7 @@ virse generation watch <task-id> --timeout 600 --json
 virse generation cancel <task-id>
 ```
 
-Generation creates an output element by default, or targets an existing element when supported. Model-specific options can be supplied through `--parameters` or `--parameters-file`; `generation submit --file` supports structured requests. Additional commands include background removal, upscaling, outpainting, task listing, and retrying failed outputs.
+Generation creates an output element by default, or targets an existing element when supported. Model-specific options can be supplied through `--parameters` or `--parameters-file`; an image request whose parameters select an aesthetic (`style`) or set `auto_aesthetic` to `true` is submitted to the aesthetic image pipeline (`lamm_image_generate`), as the web client does; `generation submit --file` supports structured requests. Additional commands include background removal, upscaling, outpainting, task listing, and retrying failed outputs.
 
 Image-edit masks are black-and-white PNGs: white selects the area to edit and black preserves the rest. Model behavior can still affect details outside the mask. Editing creates a new output by default; it is distinct from replacing an asset's original file.
 

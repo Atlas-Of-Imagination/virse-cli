@@ -8,7 +8,7 @@
 virse --org "$ORG" --canvas "$CANVAS" --json generation image --model "$MODEL" --prompt "$PROMPT" --idempotency-key "$KEY" --wait
 ```
 
-有明确参考时逐个增加 `--reference "$ELEMENT"`，按所需顺序传入；需要已核清的模型参数时使用 `--parameters-file parameters.json`。模型与 image_generate 的输入能力来自当前查询，不写死模型名称、参考上限或价格。
+有明确参考时逐个增加 `--reference "$ELEMENT"`，按所需顺序传入；需要已核清的模型参数时使用 `--parameters-file parameters.json`。模型与 image_generate 的输入能力来自当前查询，不写死模型名称、参考上限或价格。参数里带审美（`style` 为审美 ID）或 `auto_aesthetic` 为 `true` 时，CLI 改为提交带审美的生图操作 `lamm_image_generate`，与网页端一致：只有这条路径会把审美的描述和风格参考用到出图上。
 
 新输出可指定 `--x/--y/--width/--height`；原节点继续生成用 `--target-element "$TARGET"`，两类参数互斥。本次仍须提供明确 prompt 与模型。完成后关联 task、节点、资产并查看实际图片。
 
