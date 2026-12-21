@@ -490,7 +490,13 @@ impl Client {
         if file.bytes.len() > 10 * 1024 * 1024 {
             return Err(invalid("Tool cover exceeds 10 MiB"));
         }
-        let form = Form::new().part("cover", Part::bytes(file.bytes).file_name(file.filename));
+        let mut part = Part::bytes(file.bytes).file_name(file.filename);
+        if let Some(mime) = file.mime_type {
+            part = part
+                .mime_str(&mime)
+                .map_err(|_| invalid("Invalid cover MIME type"))?;
+        }
+        let form = Form::new().part("cover", part);
         let result = self
             .multipart_request("skills/cover/upload", form, None)
             .await?;

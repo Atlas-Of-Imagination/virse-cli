@@ -15,6 +15,7 @@ use virse_api::{
 /// Must be dispatched before resolving backend, profiles or API credentials.
 pub async fn offline(command: &Tool, json: bool) -> Option<Result<u8>> {
     let result = match command {
+        Tool::Cover { command } => crate::tool_extra::offline_cover(command)?,
         Tool::Init { directory, name } => crate::tool_project::init(directory, name.as_deref()),
         Tool::Validate {
             directory,
@@ -161,6 +162,10 @@ pub async fn run(
                 json,
             )?;
         }
+        Tool::Sharing(command) => {
+            let result = crate::tool_sharing::run(command, client, org).await?;
+            print(&result, json)?;
+        }
         Tool::List {
             view,
             query,
@@ -298,7 +303,7 @@ fn uncertain(error: &Error) -> bool {
         || error.code == "INVALID_RESPONSE"
         || error.status.is_some_and(|s| s >= 500)
 }
-fn mutation_error(mut error: Error) -> Error {
+pub(crate) fn mutation_error(mut error: Error) -> Error {
     if uncertain(&error) {
         error.code = "TOOL_MUTATION_UNCERTAIN".into();
         error.message =

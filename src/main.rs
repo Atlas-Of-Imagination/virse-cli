@@ -31,6 +31,7 @@ mod tool_args;
 mod tool_extra;
 mod tool_project;
 mod tool_publish;
+mod tool_sharing;
 mod tools;
 mod workflow_state;
 

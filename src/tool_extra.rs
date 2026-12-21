@@ -22,27 +22,44 @@ pub struct Place {
     #[arg(long)]
     pub idempotency_key: Option<String>,
 }
+pub(crate) mod cover_input;
+
 #[derive(Subcommand)]
 pub enum Cover {
+    /// Upload a creator image (10 MiB maximum) and return its coverUrl.
     Upload { file: PathBuf },
+    /// Inspect a local image, video (ffprobe, up to 30 s), or HTML cover without signing in.
+    Validate(cover_input::Input),
 }
+
+pub fn offline_cover(command: &Cover) -> Option<Result<serde_json::Value>> {
+    match command {
+        Cover::Upload { .. } => None,
+        Cover::Validate(input) => Some(input.inspect(10).map(|(report, _)| report)),
+    }
+}
+
 pub async fn cover(command: &Cover, client: &Client, compact: bool) -> Result<u8> {
-    let Cover::Upload { file } = command;
-    let bytes = crate::resource_upload::read_file(file, 10 * 1024 * 1024, false)?;
-    let filename = file
-        .file_name()
-        .and_then(|s| s.to_str())
-        .ok_or_else(|| Error::new("INVALID_INPUT", "Cover filename must be UTF-8"))?;
-    let value = client
-        .upload_tool_cover(virse_api::AssetUploadFile::new(filename, bytes))
-        .await
-        .map_err(|e| {
-            state::uncertain(
-                e,
-                "Cover upload result unknown; no tool metadata was changed",
-                None,
-            )
-        })?;
+    let value = match command {
+        Cover::Validate(input) => input.inspect(10)?.0,
+        Cover::Upload { file } => {
+            let bytes = crate::resource_upload::read_file(file, 10 * 1024 * 1024, false)?;
+            let filename = file
+                .file_name()
+                .and_then(|s| s.to_str())
+                .ok_or_else(|| Error::new("INVALID_INPUT", "Cover filename must be UTF-8"))?;
+            // Keep the creator endpoint authoritative for full image decoding.
+            let mut upload = virse_api::AssetUploadFile::new(filename, bytes);
+            upload.mime_type = Some(cover_input::image_mime(&upload.bytes)?.into());
+            client.upload_tool_cover(upload).await.map_err(|e| {
+                state::uncertain(
+                    e,
+                    "Cover upload result unknown; no tool metadata was changed",
+                    None,
+                )
+            })?
+        }
+    };
     print(&value, compact)?;
     Ok(0)
 }
