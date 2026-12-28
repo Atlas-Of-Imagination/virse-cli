@@ -32,14 +32,7 @@ async fn websocket_upgrade_preserves_policy_and_stops_observer() {
     server.abort();
 }
 
-#[tokio::test]
-async fn cached_update_is_advisory_and_stdout_remains_json() {
-    let app = Router::new()
-        .route("/client-compatibility", get(|| async { Json(json!({"minimum_contract_version":1,"require_web_version":false,"policy_id":"test"})) }))
-        .fallback(|| async { Json(json!({"organizations":[]})) });
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = listener.local_addr().unwrap();
-    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+async fn list_spaces(address: std::net::SocketAddr, latest: Option<&str>) -> std::process::Output {
     let dir = tempfile::tempdir().unwrap();
     let cache = dir.path().join("cli-update.json");
     let now = std::time::SystemTime::now()
@@ -48,7 +41,7 @@ async fn cached_update_is_advisory_and_stdout_remains_json() {
         .as_secs();
     std::fs::write(
         &cache,
-        json!({"checked_at":now,"latest":"v999.0.0"}).to_string(),
+        json!({"checked_at":now,"latest":latest}).to_string(),
     )
     .unwrap();
     #[cfg(unix)]
@@ -56,7 +49,7 @@ async fn cached_update_is_advisory_and_stdout_remains_json() {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&cache, std::fs::Permissions::from_mode(0o600)).unwrap();
     }
-    let out = tokio::task::spawn_blocking(move || {
+    tokio::task::spawn_blocking(move || {
         Command::new(env!("CARGO_BIN_EXE_virse"))
             .args(["space", "list", "--json"])
             .env("VIRSE_API_TOKEN", "virse_sk_test")
@@ -66,7 +59,64 @@ async fn cached_update_is_advisory_and_stdout_remains_json() {
             .unwrap()
     })
     .await
-    .unwrap();
+    .unwrap()
+}
+
+async fn delayed_preflight(delay: std::time::Duration) -> (std::process::Output, usize) {
+    let requests = Arc::new(AtomicUsize::new(0));
+    let count = requests.clone();
+    let app = Router::new()
+        .route("/client-compatibility", get(move || async move {
+            tokio::time::sleep(delay).await;
+            Json(json!({"minimum_contract_version":1,"require_web_version":false,"policy_id":"test"}))
+        }))
+        .fallback(move || async move {
+            count.fetch_add(1, Ordering::SeqCst);
+            Json(json!({"organizations":[]}))
+        });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let out = list_spaces(address, None).await;
+    server.abort();
+    (out, requests.load(Ordering::SeqCst))
+}
+
+#[tokio::test]
+async fn slow_compatible_preflight_allows_one_business_request() {
+    let (out, requests) = delayed_preflight(std::time::Duration::from_millis(5400)).await;
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(requests, 1);
+}
+
+#[tokio::test]
+async fn preflight_timeout_is_distinct_and_blocks_business_requests() {
+    let (out, requests) = delayed_preflight(std::time::Duration::from_secs(17)).await;
+    assert_eq!(requests, 0);
+    assert_eq!(out.status.code(), Some(5));
+    assert!(out.stdout.is_empty());
+    let result: serde_json::Value = serde_json::from_slice(&out.stderr).unwrap();
+    let error = &result["error"];
+    assert_eq!(error["code"], "COMPATIBILITY_CHECK_FAILED");
+    assert_eq!(error["details"]["reason"], "timeout");
+    assert_eq!(error["details"]["timeout_seconds"], 15);
+    assert_eq!(error["retryable"], false);
+    assert!(error["message"].as_str().unwrap().contains("timed out"));
+}
+
+#[tokio::test]
+async fn cached_update_is_advisory_and_stdout_remains_json() {
+    let app = Router::new()
+        .route("/client-compatibility", get(|| async { Json(json!({"minimum_contract_version":1,"require_web_version":false,"policy_id":"test"})) }))
+        .fallback(|| async { Json(json!({"organizations":[]})) });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let out = list_spaces(address, Some("v999.0.0")).await;
     assert!(
         out.status.success(),
         "{}",
@@ -106,22 +156,15 @@ async fn preflight_blocks_before_business_request_and_reports_update() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let task = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let dir = tempfile::tempdir().unwrap();
-        let out = tokio::task::spawn_blocking(move || {
-            Command::new(env!("CARGO_BIN_EXE_virse"))
-                .args(["space", "list", "--json"])
-                .env("VIRSE_API_TOKEN", "virse_sk_test")
-                .env("VIRSE_BACKEND_URL", format!("http://{address}"))
-                .env("VIRSE_CONFIG_DIR", dir.path())
-                .output()
-                .unwrap()
-        })
-        .await
-        .unwrap();
+        let out = list_spaces(address, None).await;
         assert_eq!(out.status.code(), Some(exit));
         assert!(out.stdout.is_empty());
         assert_eq!(writes.load(Ordering::SeqCst), 0);
         let error: serde_json::Value = serde_json::from_slice(&out.stderr).unwrap();
+        if exit == 5 {
+            assert_eq!(error["error"]["code"], "COMPATIBILITY_CHECK_FAILED");
+            assert!(error["error"]["details"].is_null());
+        }
         if exit == 9 {
             assert!(
                 error["error"]["details"]["update_command"]
