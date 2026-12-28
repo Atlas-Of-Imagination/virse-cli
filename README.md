@@ -372,7 +372,7 @@ For bug reports, include the CLI version, platform, command with secrets removed
 
 ## Client compatibility and updates
 
-Network business commands check `/client-compatibility` before sending requests. An older API contract exits with code **9** (`CLIENT_UPGRADE_REQUIRED`); a failed, invalid or timed-out check exits with code **5** without sending business requests. Local commands and authentication recovery remain available. Upgrade rejections stop observation/reconnect attempts and keep recovery records; already accepted server tasks are not cancelled.
+Network business commands check `/client-compatibility` before sending requests. The check allows 15 seconds for the connection and response together. On timeout, JSON errors include `details.reason = "timeout"` and `details.timeout_seconds = 15`. An older API contract exits with code **9** (`CLIENT_UPGRADE_REQUIRED`); a failed, invalid or timed-out check exits with code **5** without sending business requests. Local commands and authentication recovery remain available. Upgrade rejections stop observation/reconnect attempts and keep recovery records; already accepted server tasks are not cancelled.
 
 Compatible newer CLI releases only produce a stderr notice. The public GitHub latest-release check has a two-second timeout and a 24-hour cache in the CLI config directory; unavailable release information never blocks commands. Upgrade messages contain an OS-specific command using `https://virse.ai/install.sh` or `https://virse.ai/install.ps1`. They do not install automatically. These website endpoints must be published before releasing this CLI.
 

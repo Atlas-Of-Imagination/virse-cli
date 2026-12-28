@@ -4,6 +4,31 @@ use std::time::Duration;
 use tokio_tungstenite::tungstenite::protocol::CloseFrame;
 
 pub const CONTRACT_VERSION: u32 = 1;
+const COMPATIBILITY_TIMEOUT: Duration = Duration::from_secs(15);
+
+fn check_failed() -> Error {
+    Error::new(
+        "COMPATIBILITY_CHECK_FAILED",
+        "Cannot verify backend compatibility; no business request was sent.",
+    )
+}
+
+fn request_failed(cause: reqwest::Error) -> Error {
+    if !cause.is_timeout() {
+        return check_failed();
+    }
+    let mut error = check_failed();
+    error.message = format!(
+        "Backend compatibility check timed out ({}s limit). No business request was sent. Check your network or proxy and try again.",
+        COMPATIBILITY_TIMEOUT.as_secs()
+    );
+    error.details = Some(Box::new(json!({
+        "reason": "timeout",
+        "timeout_seconds": COMPATIBILITY_TIMEOUT.as_secs(),
+    })));
+    error
+}
+
 pub(crate) fn is_upgrade_response(
     response: &tokio_tungstenite::tungstenite::http::Response<Option<Vec<u8>>>,
 ) -> bool {
@@ -78,40 +103,31 @@ impl Client {
         Ok(())
     }
     pub async fn check_compatibility(&self) -> Result<()> {
-        let checked = async {
-            let response = self
-                .http
-                .get(self.url("client-compatibility")?)
-                .send()
-                .await
-                .map_err(|_| Error::transport())?;
-            if !response.status().is_success() {
-                return Err(Error::protocol());
-            }
-            let value: Value = response.json().await.map_err(|_| Error::protocol())?;
-            let minimum = value["minimum_contract_version"]
-                .as_u64()
-                .filter(|v| *v > 0 && *v <= 999_999_999)
-                .ok_or_else(Error::protocol)?;
-            if !value["require_web_version"].is_boolean()
-                || value["policy_id"]
-                    .as_str()
-                    .is_none_or(|s| s.is_empty() || s.len() > 128)
-            {
-                return Err(Error::protocol());
-            }
-            Ok(minimum)
-        };
-        let minimum = tokio::time::timeout(Duration::from_secs(5), checked)
+        let response = self
+            .http
+            .get(
+                self.url("client-compatibility")
+                    .map_err(|_| check_failed())?,
+            )
+            .timeout(COMPATIBILITY_TIMEOUT)
+            .send()
             .await
-            .ok()
-            .and_then(Result::ok)
-            .ok_or_else(|| {
-                Error::new(
-                    "COMPATIBILITY_CHECK_FAILED",
-                    "Cannot verify backend compatibility; no business request was sent.",
-                )
-            })?;
+            .map_err(request_failed)?;
+        if !response.status().is_success() {
+            return Err(check_failed());
+        }
+        let value: Value = response.json().await.map_err(request_failed)?;
+        let minimum = value["minimum_contract_version"]
+            .as_u64()
+            .filter(|v| *v > 0 && *v <= 999_999_999)
+            .ok_or_else(check_failed)?;
+        if !value["require_web_version"].is_boolean()
+            || value["policy_id"]
+                .as_str()
+                .is_none_or(|s| s.is_empty() || s.len() > 128)
+        {
+            return Err(check_failed());
+        }
         if self.cli_contract.is_some_and(|v| u64::from(v) < minimum) {
             return Err(upgrade_error(Some(minimum)));
         }
