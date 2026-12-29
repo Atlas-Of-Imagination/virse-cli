@@ -23,6 +23,18 @@ impl MediaKind {
         }
     }
 }
+/// Image requests that carry an aesthetic are served by the aesthetic image pipeline, the same
+/// routing the web client uses: only that pipeline applies the aesthetic's description and style
+/// reference. `style` selects an aesthetic; `auto_aesthetic: true` asks the server to pick one.
+fn uses_aesthetic_pipeline(parameters: Option<&Map<String, Value>>) -> bool {
+    parameters.is_some_and(|parameters| {
+        parameters
+            .get("style")
+            .and_then(Value::as_str)
+            .is_some_and(|style| !style.trim().is_empty())
+            || parameters.get("auto_aesthetic") == Some(&Value::Bool(true))
+    })
+}
 impl SubmitTask {
     /// Build a single-output generation using the shared task/reference protocol.
     /// Model-specific parameter validation remains authoritative on the server.
@@ -70,11 +82,17 @@ impl SubmitTask {
             MediaKind::Model3d => {}
         }
         input.insert("references".into(), Value::Object(refs));
+        let operation = if kind == MediaKind::Image && uses_aesthetic_pipeline(parameters.as_ref())
+        {
+            "lamm_image_generate"
+        } else {
+            kind.operation()
+        };
         if let Some(parameters) = parameters {
             input.insert("parameters".into(), Value::Object(parameters));
         }
         let request = Self {
-            operation: kind.operation().into(),
+            operation: operation.into(),
             input,
             outputs: vec![output],
         };
