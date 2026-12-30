@@ -157,7 +157,7 @@ virse resource restore @<resource-id>
 
 Resources accept absolute paths or `@<resource-id>`; `/` is the selected workspace's root. Paths are case-sensitive. Duplicate names produce an ambiguity error with candidates instead of selecting an arbitrary resource. Use IDs when a path is ambiguous. Relative paths, wildcards, and an implicit remote working directory are not supported.
 
-Uploads support server-validated images, video, DOCX, PDF, and GLB, up to **100 MiB per file**. Content replacement preserves the asset ID and requires a previously read revision. Conflicts are never resolved by silently overwriting a newer version. `--conflict skip` only means a name already exists, not that the bytes match.
+Any file up to **100 MiB** can be uploaded to a resource directory; the server validates the type and rejects executables, scripts, and macro-enabled Office files. Images, video, DOCX, PDF, and GLB keep their dedicated handling; every other file is stored as a generic file (`--kind file`) that can only be downloaded: it has no preview and cannot be placed on a canvas. Content replacement preserves the asset ID and requires a previously read revision. Conflicts are never resolved by silently overwriting a newer version. `--conflict skip` only means a name already exists, not that the bytes match.
 
 List and search results are paginated; use the returned cursor with the same filters. `tree` reports when its depth or item limit leaves part of the tree unexpanded.
 

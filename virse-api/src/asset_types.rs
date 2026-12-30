@@ -168,6 +168,8 @@ pub enum AssetType {
 pub enum DocumentType {
     Word,
     Pdf,
+    /// 通用文件：只能下载，没有预览，不能放入画布。
+    File,
     #[serde(untagged)]
     Other(String),
 }

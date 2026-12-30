@@ -316,6 +316,8 @@ async fn resource_filters_and_pagination_are_forwarded_without_affecting_path_re
                 "manage",
                 "--cursor",
                 "same-snapshot",
+                "--kind",
+                "file",
             ],
         )
         .await,
@@ -327,6 +329,7 @@ async fn resource_filters_and_pagination_are_forwarded_without_affecting_path_re
     assert_eq!(body["created_by_me"], true);
     assert_eq!(body["access_levels"], json!([3, 4]));
     assert_eq!(body["cursor"], "same-snapshot");
+    assert_eq!(body["kinds"], json!(["asset_file"]));
     server.abort();
 }
 #[tokio::test]

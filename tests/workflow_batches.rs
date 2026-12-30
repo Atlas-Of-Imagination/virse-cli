@@ -26,6 +26,7 @@ struct Data {
     folder_calls: usize,
     block_upload: bool,
     bad_binding: bool,
+    rejected: usize,
 }
 #[derive(Clone, Default)]
 struct StateData {
@@ -65,7 +66,10 @@ async fn app(state: StateData) -> (String, tokio::task::JoinHandle<()>) {
         let mut data=s.data.lock().unwrap();data.folder_calls+=1;let id=Uuid::new_v4().to_string();let folder=item(&id,body["name"].as_str().unwrap(),"folder",body["parent_id"].as_str());data.folders.insert(id,folder.clone());
         if data.lose_folder{data.lose_folder=false;return (StatusCode::OK,"truncated").into_response();}Json(json!({"status":1,"dentry":folder})).into_response()
     })).route("/api/v1/assets",post(|State(s):State<StateData>,headers:HeaderMap,body:Bytes|async move{
-        assert_eq!(headers["x-virse-expected-user"],USER);let key=headers["idempotency-key"].to_str().unwrap().to_owned();let bytes=field(&headers,&body,"file");let options:Value=serde_json::from_slice(&field(&headers,&body,"options")).unwrap();let (result,lost,blocked)={
+        assert_eq!(headers["x-virse-expected-user"],USER);let key=headers["idempotency-key"].to_str().unwrap().to_owned();let bytes=field(&headers,&body,"file");
+        // 服务端按自己的规则拒收类型；本地不再有扩展名白名单。
+        if body.windows(5).any(|b|b==b".exe\""){s.data.lock().unwrap().rejected+=1;return (StatusCode::UNPROCESSABLE_ENTITY,Json(json!({"request_id":"rejected","error":{"code":"unsupported_type","message":"Executable files cannot be stored","retryable":false}}))).into_response();}
+        let options:Value=serde_json::from_slice(&field(&headers,&body,"options")).unwrap();let (result,lost,blocked)={
             let mut data=s.data.lock().unwrap();data.uploads.push((key.clone(),bytes,options));let result=data.receipts.entry(key).or_insert_with(||json!({"asset":{"id":Uuid::new_v4(),"type":"image","status":"ready","content":{"revision":1,"metadata_state":"partial"}},"resource":item(&Uuid::new_v4().to_string(),"file.png","asset_image",None),"skipped":false})).clone();let lost=data.lose_file;data.lose_file=false;(result,lost,data.block_upload)
         };
         if blocked{s.started.notify_one();s.release.notified().await;}
@@ -295,7 +299,7 @@ async fn batches_reject_account_environment_drift_and_changed_staging() {
     other_server.abort();
 }
 #[tokio::test]
-async fn directory_skip_does_not_merge_into_existing_tree_and_unsupported_files_are_reported() {
+async fn directory_skip_does_not_merge_into_existing_tree() {
     let state = StateData::default();
     state
         .data
@@ -308,7 +312,7 @@ async fn directory_skip_does_not_merge_into_existing_tree_and_unsupported_files_
     let source = dir.path().join("source");
     std::fs::create_dir(&source).unwrap();
     std::fs::write(source.join("a.png"), b"a").unwrap();
-    std::fs::write(source.join("private.env"), b"ignored").unwrap();
+    std::fs::write(source.join("notes.txt"), b"notes").unwrap();
     let result = value(
         &run(
             dir.path(),
@@ -333,6 +337,81 @@ async fn directory_skip_does_not_merge_into_existing_tree_and_unsupported_files_
     );
     assert_eq!(state.data.lock().unwrap().folder_calls, 0);
     assert!(state.data.lock().unwrap().uploads.is_empty());
+    server.abort();
+}
+
+#[tokio::test]
+async fn any_regular_file_is_sent_and_server_rejected_types_fail_only_their_item() {
+    let state = StateData::default();
+    let (base, server) = app(state.clone()).await;
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("source");
+    std::fs::create_dir(&source).unwrap();
+    std::fs::write(source.join("a.png"), b"a").unwrap();
+    std::fs::write(source.join("data.bin"), b"bytes").unwrap();
+    std::fs::write(source.join("notes"), b"no extension").unwrap();
+    std::fs::write(source.join("setup.exe"), b"MZ").unwrap();
+    // 隐藏项不随目录导入：凭据文件与版本库目录不能因为去掉白名单而被带上去。
+    std::fs::write(source.join(".env"), b"SECRET=1").unwrap();
+    std::fs::create_dir(source.join(".git")).unwrap();
+    std::fs::write(source.join(".git").join("config"), b"[core]").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(source.join("a.png"), source.join("link.png")).unwrap();
+    let out = run(
+        dir.path(),
+        &base,
+        &["resource", "import", source.to_str().unwrap()],
+    )
+    .await;
+    assert_eq!(out.status.code(), Some(6));
+    let result = json_output(&out);
+    assert_eq!(result["status"], "partially_completed");
+    let status = |name: &str| {
+        result["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|v| v["name"] == name)
+            .unwrap()
+            .clone()
+    };
+    for name in ["source", "a.png", "data.bin", "notes"] {
+        assert_eq!(status(name)["status"], "succeeded", "{name}");
+    }
+    let rejected = status("setup.exe");
+    assert_eq!(rejected["status"], "failed");
+    assert_eq!(rejected["error"]["code"], "unsupported_type");
+    assert_eq!(rejected["error"]["status"], 422);
+    assert_eq!(
+        rejected["error"]["message"],
+        "Executable files cannot be stored"
+    );
+    #[cfg(unix)]
+    {
+        let link = status("link.png");
+        assert_eq!(link["status"], "skipped");
+        assert_eq!(link["error"]["code"], "UNSUPPORTED_SOURCE");
+    }
+    for name in [".env", ".git"] {
+        let hidden = status(name);
+        assert_eq!(hidden["status"], "skipped", "{name}");
+        assert_eq!(hidden["error"]["code"], "HIDDEN_SOURCE");
+    }
+    assert!(
+        result["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|v| v["name"] != "config")
+    );
+    let data = state.data.lock().unwrap();
+    assert_eq!(data.uploads.len(), 3);
+    assert!(
+        data.uploads
+            .iter()
+            .all(|(_, bytes, _)| bytes != b"SECRET=1")
+    );
+    assert_eq!(data.rejected, 1);
     server.abort();
 }
 

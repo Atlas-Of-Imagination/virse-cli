@@ -654,3 +654,17 @@ async fn resolve_assets_keeps_context_and_partial_results() {
     );
     server.abort();
 }
+
+#[test]
+fn generic_file_asset_and_preview_field_are_read_and_kept() {
+    let mut value = asset(1);
+    value["type"] = json!("document");
+    value["document_type"] = json!("file");
+    value["preview"] = json!("none");
+    let parsed: Asset = serde_json::from_value(value).unwrap();
+    assert_eq!(parsed.asset_type, AssetType::Document);
+    assert_eq!(parsed.document_type, Some(DocumentType::File));
+    let output = serde_json::to_value(&parsed).unwrap();
+    assert_eq!(output["document_type"], "file");
+    assert_eq!(output["preview"], "none");
+}

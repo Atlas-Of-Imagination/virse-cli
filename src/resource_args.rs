@@ -30,6 +30,8 @@ pub enum Kind {
     Text,
     Word,
     Pdf,
+    /// Generic file: stored and downloaded as-is, no preview or canvas placement.
+    File,
     Document,
     Aesthetic,
     Module,
@@ -46,6 +48,7 @@ impl Kind {
             Self::Text => "asset_text",
             Self::Word => "asset_word",
             Self::Pdf => "asset_pdf",
+            Self::File => "asset_file",
             Self::Document => "document",
             Self::Aesthetic => "aesthetic",
             Self::Module => "module",
